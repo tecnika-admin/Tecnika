@@ -58,10 +58,6 @@ class SaleOrder(models.Model):
             'doc_title': 'Cotización' if self.state in ('draft', 'sent') else 'Pedido',
             'order_date': self._tecnika_order_date(),
             'order_time': self._tecnika_order_time(),
-            'usage_display': self._tecnika_usage_display(),
-            'payment_policy': self.l10n_mx_edi_payment_policy or '',
-            'payment_way': self._tecnika_payment_way_display(),
-            'credit_days': self._tecnika_credit_days(),
             'taxes': self._tecnika_tax_summary(),
             'amount_words': self._tecnika_amount_words(),
         }
@@ -82,27 +78,6 @@ class SaleOrder(models.Model):
     def _tecnika_order_time(self):
         local_dt = self._tecnika_order_datetime()
         return local_dt.strftime('%H:%M:%S') if local_dt else ''
-
-    def _tecnika_usage_display(self):
-        """Uso CFDI as ``CODE - Label``, same wording as the invoice."""
-        code = self.l10n_mx_edi_usage or ''
-        if not code:
-            return ''
-        label = dict(
-            self._fields['l10n_mx_edi_usage']._description_selection(self.env)
-        ).get(code, '')
-        return ' - '.join(part for part in (code, label) if part)
-
-    def _tecnika_payment_way_display(self):
-        """Forma de pago as ``CODE - Name`` (e.g. ``99 - Por definir``)."""
-        method = self.l10n_mx_edi_payment_method_id
-        if method:
-            return ' - '.join(part for part in (method.code, method.name) if part)
-        return ''
-
-    def _tecnika_credit_days(self):
-        """Días de crédito taken from the payment term, if any."""
-        return self.payment_term_id.name or ''
 
     def _tecnika_line_series(self, line):
         """Serial numbers reserved for the line, when the pickings already exist.
